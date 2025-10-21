@@ -1,10 +1,12 @@
 local Cache = {}
 Cache.__index = Cache
 
-function Cache.new(default_ttl)
+function Cache.new(default_ttl, size)
 	local self = setmetatable({
 		data = {},
 		default_ttl = default_ttl or 3600,
+		default_size = size or 10e9,
+		current_size = 0,
 	}, Cache)
 
 	return self
@@ -12,12 +14,14 @@ end
 
 function Cache:set(key, value, ttl)
 	ttl = ttl or self.default_ttl
+
 	local expiration_time = os.time() + ttl
 
 	self.data[key] = {
 		value = value,
 		expires = expiration_time,
 	}
+	self.current_size = self.current_size + 1
 end
 
 function Cache:get(key)
@@ -38,18 +42,16 @@ end
 
 function Cache:remove(key)
 	self.data[key] = nil
+	self.current_size = self.current_size - 1
 end
 
 function Cache:clear()
 	self.data = {}
+	self.current_size = 0
 end
 
 function Cache:count()
-	local count = 0
-	for _ in pairs(self.data) do
-		count = count + 1
-	end
-	return count
+	return self.current_size
 end
 
 return Cache
