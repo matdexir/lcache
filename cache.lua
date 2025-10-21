@@ -16,6 +16,16 @@ function Cache:set(key, value, ttl)
 	ttl = ttl or self.default_ttl
 
 	local expiration_time = os.time() + ttl
+	local current_time = os.time()
+
+	-- Check if we need to evict
+	if self.current_size == self.default_ttl then
+		for key, data in pairs(self.data) do
+			if data.expires < current_time then
+				self:remove(key)
+			end
+		end
+	end
 
 	self.data[key] = {
 		value = value,
