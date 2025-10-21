@@ -1,12 +1,16 @@
+local RingBuffer = require("ring_buffer")
+
 local Cache = {}
 Cache.__index = Cache
 
-function Cache.new(default_ttl, size)
+function Cache.new(default_ttl, capacity)
+	local capacity = capacity or math.huge
 	local self = setmetatable({
 		data = {},
 		default_ttl = default_ttl or 3600,
-		default_size = size or 10e9,
+		capacity = capacity,
 		current_size = 0,
+		ring_buffer = RingBuffer.new(capacity),
 	}, Cache)
 
 	return self
@@ -18,14 +22,11 @@ function Cache:set(key, value, ttl)
 	local expiration_time = os.time() + ttl
 	local current_time = os.time()
 
-	-- Check if we need to evict
-	if self.current_size == self.default_ttl then
-		for key, data in pairs(self.data) do
-			if data.expires < current_time then
-				self:remove(key)
-			end
-		end
-	end
+	self.ring_buffer.write({
+		key = key,
+		value = value,
+		expires = expiration_time,
+	})
 
 	self.data[key] = {
 		value = value,
